@@ -1,0 +1,66 @@
+services:
+  mysql-carlos:
+    image: mysql:8.0
+    container_name: mysql-carlos-ramos
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: db_carlos_ramos
+      MYSQL_USER: carlos
+      MYSQL_PASSWORD: carlos123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data-carlos:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - red-carlos-ramos
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ucarlos", "-pcarlos123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend-carlos:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: backend-carlos-ramos
+    restart: always
+    environment:
+      PORT: 5000
+      DB_HOST: mysql-carlos
+      DB_USER: carlos
+      DB_PASSWORD: carlos123
+      DB_NAME: db_carlos_ramos
+    ports:
+      - "5000:5000"
+    depends_on:
+      mysql-carlos:
+        condition: service_healthy
+    networks:
+      - red-carlos-ramos
+
+  frontend-carlos:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: frontend-carlos-ramos
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend-carlos
+    networks:
+      - red-carlos-ramos
+    environment:
+      - NODE_ENV=production
+
+networks:
+  red-carlos-ramos:
+    driver: bridge
+    name: red-carlos-ramos-network
+
+volumes:
+  mysql-data-carlos:
+    name: mysql-data-carlos-ramos
